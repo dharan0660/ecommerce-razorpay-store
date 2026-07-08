@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ShopHub - Checkout</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+      :root {
+    --primary:       #0369a1;
+    --primary-dark:  #075985;
+    --primary-deep:  #0c2d4a;
+    --accent:        #38bdf8;
+    --accent-mid:    #0ea5e9;
+    --accent-light:  #e0f2fe;
+    --white:         #ffffff;
+    --off-white:     #f0f7ff;
+    --surface:       #e8f4fd;
+    --border:        #bae6fd;
+    --border-soft:   #dbeafe;
+    --text-dark:     #0c1a2e;
+    --text-mid:      #1e3a5f;
+    --text-muted:    #5b8db8;
+    --error:         #dc2626;
+    --success:       #0ea5e9;
+    --warning:       #f59e0b;
+    --navy-footer:   #041524;
+    --red:           #f43f5e;
+    --teal:          #0369a1;
+    --teal-dark:     #075985;
+    --teal-deep:     #0c2d4a;
+    --teal-mid:      #0369a1;
+    --teal-bright:   #38bdf8;
+    --emerald:       #38bdf8;
+    --emerald-mid:   #0ea5e9;
+    --emerald-light: #e0f2fe;
+    --shadow:        0 4px 24px rgba(3,105,161,0.12);
+    --shadow-hover:  0 8px 32px rgba(3,105,161,0.22);
+  }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Sora', sans-serif; background: var(--off-white); color: var(--text-dark); }
+
+    nav {
+      background: var(--teal-deep);
+      padding: 0 40px; height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+    }
+    nav::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--teal-bright), var(--emerald), var(--teal-bright));
+      background-size: 200%; animation: sweep 3s linear infinite;
+    }
+    @keyframes sweep { 0%{background-position:0%} 100%{background-position:200%} }
+
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo-icon { width: 36px; height: 36px; background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.4); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .nav-logo-text { font-family: 'Raleway', sans-serif; font-size: 1.4rem; font-weight: 700; color: white; }
+    .nav-logo-text span { color: var(--teal-bright); }
+
+    .secure-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3);
+      padding: 6px 14px; border-radius: 20px; color: var(--teal-bright); font-size: 0.8rem; font-weight: 600;
+    }
+
+    /* PROGRESS */
+    .progress-bar { background: white; padding: 20px 40px; border-bottom: 1px solid var(--gray-light); }
+    .progress-steps { display: flex; align-items: center; justify-content: center; max-width: 500px; margin: 0 auto; }
+    .step { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; position: relative; }
+    .step:not(:last-child)::after { content: ''; position: absolute; top: 16px; left: 50%; width: 100%; height: 2px; background: var(--gray-light); }
+    .step.done:not(:last-child)::after { background: linear-gradient(90deg, var(--teal-bright), var(--emerald)); }
+    .step.active:not(:last-child)::after { background: var(--gray-light); }
+    .step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; background: var(--gray-light); color: var(--gray-mid); position: relative; z-index: 1; }
+    .step.done .step-circle { background: var(--emerald); color: white; }
+    .step.active .step-circle { background: linear-gradient(135deg, var(--teal-bright), var(--emerald)); color: white; box-shadow: 0 0 0 4px rgba(56,189,248,0.2); }
+    .step-label { font-size: 0.72rem; font-weight: 600; color: var(--gray-mid); letter-spacing: 0.5px; text-transform: uppercase; }
+    .step.done .step-label { color: var(--emerald); }
+    .step.active .step-label { color: var(--teal-mid); }
+
+    .page-wrapper { max-width: 1100px; margin: 32px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+
+    .section-card { background: white; border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; }
+    .section-header { padding: 18px 24px; border-bottom: 1px solid var(--gray-light); display: flex; align-items: center; gap: 10px; }
+    .section-number { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--teal-bright), var(--emerald)); color: white; font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .section-title { font-family: 'Raleway', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--teal-deep); }
+
+    .section-body { padding: 24px; }
+
+    /* ADDRESS */
+    .address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label { font-size: 0.78rem; font-weight: 600; color: var(--text-mid); letter-spacing: 0.3px; }
+    .form-input, .form-select {
+      padding: 10px 14px; border: 1.5px solid var(--gray-light); border-radius: 8px;
+      font-family: 'Sora', sans-serif; font-size: 0.85rem; color: var(--text-dark);
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s; background: white;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--teal-bright); box-shadow: 0 0 0 3px rgba(56,189,248,0.1); }
+    .form-select { cursor: pointer; }
+
+    .address-type-btns { display: flex; gap: 10px; margin-bottom: 20px; }
+    .addr-type-btn {
+      padding: 8px 18px; border-radius: 8px; border: 1.5px solid var(--gray-light);
+      background: white; cursor: pointer; font-family: 'Sora', sans-serif;
+      font-size: 0.8rem; font-weight: 600; color: var(--text-mid); display: flex; align-items: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .addr-type-btn.active { border-color: var(--teal-bright); background: rgba(56,189,248,0.08); color: var(--teal-mid); }
+
+    /* SAVED ADDRESSES */
+    .saved-addresses { margin-bottom: 20px; }
+    .saved-addr-card {
+      border: 1.5px solid var(--gray-light); border-radius: 10px; padding: 14px 16px;
+      margin-bottom: 10px; cursor: pointer; transition: all 0.2s; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .saved-addr-card:hover { border-color: var(--teal-bright); background: rgba(56,189,248,0.03); }
+    .saved-addr-card.selected { border-color: var(--teal-bright); background: rgba(56,189,248,0.06); }
+    .addr-radio { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal-bright); cursor: pointer; flex-shrink: 0; }
+    .addr-info { flex: 1; }
+    .addr-name { font-weight: 700; font-size: 0.88rem; color: var(--text-dark); margin-bottom: 2px; }
+    .addr-type-tag { display: inline-block; background: rgba(56,189,248,0.1); color: var(--teal-mid); font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; text-transform: uppercase; }
+    .addr-text { font-size: 0.8rem; color: var(--text-mid); line-height: 1.5; margin-bottom: 4px; }
+    .addr-phone { font-size: 0.78rem; color: var(--gray-mid); }
+    .add-new-addr { display: flex; align-items: center; gap: 8px; color: var(--teal-mid); border: 1.5px dashed var(--teal-bright); padding: 10px 16px; border-radius: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600; transition: background 0.2s; }
+    .add-new-addr:hover { background: rgba(56,189,248,0.05); }
+
+    /* PAYMENT */
+    .payment-tabs { display: flex; gap: 0; border: 1.5px solid var(--gray-light); border-radius: 10px; overflow: hidden; margin-bottom: 24px; }
+    .pay-tab {
+      flex: 1; padding: 12px 8px; background: white; border: none; cursor: pointer; font-family: 'Sora', sans-serif;
+      font-size: 0.78rem; font-weight: 600; color: var(--text-mid); display: flex; flex-direction: column; align-items: center; gap: 4px;
+      border-right: 1.5px solid var(--gray-light); transition: all 0.2s;
+    }
+    .pay-tab:last-child { border-right: none; }
+    .pay-tab.active { background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(56,189,248,0.1)); color: var(--teal-mid); }
+    .pay-tab i { font-size: 1.1rem; }
+    .pay-tab.active i { color: var(--teal-bright); }
+
+    .pay-panel { display: none; }
+    .pay-panel.active { display: block; }
+
+    /* RAZORPAY PANEL */
+    .razorpay-info {
+      background: rgba(7,38,84,0.04); border: 1px solid rgba(7,38,84,0.1); border-radius: 10px;
+      padding: 16px 20px; display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+    }
+    .rzp-logo { font-size: 1.5rem; font-weight: 900; color: #072654; letter-spacing: -1px; }
+    .rzp-logo span { color: #00b4d8; }
+    .rzp-desc { font-size: 0.8rem; color: var(--text-mid); }
+    .rzp-desc strong { color: var(--text-dark); font-size: 0.85rem; }
+
+    .pay-methods-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pay-method-chip {
+      border: 1.5px solid var(--gray-light); border-radius: 8px; padding: 10px 8px;
+      text-align: center; cursor: pointer; transition: all 0.2s;
+    }
+    .pay-method-chip:hover { border-color: var(--teal-bright); }
+    .pay-method-chip .pm-icon { font-size: 1.4rem; margin-bottom: 4px; }
+    .pay-method-chip .pm-label { font-size: 0.72rem; font-weight: 600; color: var(--text-mid); }
+
+    /* CARD PANEL */
+    .card-form { display: grid; gap: 14px; }
+    .card-number-wrapper { position: relative; }
+    .card-number-wrapper input { padding-right: 80px; }
+    .card-icons { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
+    .card-brand { font-size: 0.65rem; font-weight: 800; padding: 2px 5px; border-radius: 3px; }
+    .card-brand.visa { background: #1a1f71; color: white; }
+    .card-brand.mc { background: #eb001b; color: white; }
+    .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .saved-cards { margin-bottom: 16px; }
+    .saved-card-row {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      border: 1.5px solid var(--gray-light); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s;
+    }
+    .saved-card-row:hover { border-color: var(--teal-bright); }
+    .saved-card-row.selected { border-color: var(--teal-bright); background: rgba(56,189,248,0.05); }
+    .card-chip { width: 36px; height: 24px; background: linear-gradient(135deg, #f6c90e, #e8a000); border-radius: 4px; }
+    .card-details { flex: 1; }
+    .card-num { font-size: 0.82rem; font-weight: 700; color: var(--text-dark); letter-spacing: 2px; }
+    .card-holder { font-size: 0.72rem; color: var(--gray-mid); }
+    .card-expiry-badge { font-size: 0.72rem; color: var(--gray-mid); }
+
+    /* UPI PANEL */
+    .upi-input-row { display: flex; gap: 10px; margin-bottom: 16px; }
+    .upi-input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--gray-light); border-radius: 8px; font-family: 'Sora', sans-serif; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+    .upi-input:focus { border-color: var(--teal-bright); }
+    .verify-upi-btn { padding: 10px 18px; background: linear-gradient(135deg, var(--teal-bright), var(--emerald)); color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 0.82rem; cursor: pointer; font-family: 'Sora', sans-serif; white-space: nowrap; }
+    .upi-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .upi-app {
+      border: 1.5px solid var(--gray-light); border-radius: 8px; padding: 12px 8px;
+      text-align: center; cursor: pointer; transition: all 0.2s;
+    }
+    .upi-app:hover { border-color: var(--teal-bright); transform: translateY(-2px); }
+    .upi-app .app-icon { font-size: 1.6rem; margin-bottom: 4px; }
+    .upi-app .app-name { font-size: 0.7rem; font-weight: 600; color: var(--text-mid); }
+
+    /* COD PANEL */
+    .cod-info { text-align: center; padding: 20px; }
+    .cod-icon { font-size: 3rem; margin-bottom: 12px; }
+    .cod-title { font-family: 'Raleway', sans-serif; font-size: 1rem; font-weight: 700; color: var(--teal-deep); margin-bottom: 6px; }
+    .cod-desc { font-size: 0.82rem; color: var(--text-mid); line-height: 1.6; }
+    .cod-note { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); border-radius: 8px; padding: 10px 14px; margin-top: 14px; font-size: 0.78rem; color: #92400e; display: flex; align-items: center; gap: 8px; }
+
+    /* EMI PANEL */
+    .emi-table { width: 100%; border-collapse: collapse; }
+    .emi-table th { background: rgba(56,189,248,0.08); padding: 10px 14px; font-size: 0.75rem; font-weight: 700; color: var(--teal-mid); text-align: left; border-bottom: 1px solid var(--gray-light); }
+    .emi-table td { padding: 12px 14px; font-size: 0.82rem; border-bottom: 1px solid var(--gray-light); }
+    .emi-table tr:last-child td { border-bottom: none; }
+    .emi-table tr:hover td { background: var(--off-white); cursor: pointer; }
+    .emi-select-btn { padding: 5px 14px; background: linear-gradient(135deg, var(--teal-bright), var(--emerald)); color: white; border: none; border-radius: 6px; font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: 'Sora', sans-serif; }
+
+    /* ORDER SUMMARY */
+    .summary-card { background: white; border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; position: sticky; top: 90px; }
+    .summary-header { padding: 18px 22px; background: linear-gradient(135deg, var(--teal-deep), var(--teal-mid)); color: white; }
+    .summary-title { font-family: 'Raleway', sans-serif; font-size: 1.1rem; font-weight: 700; }
+    .summary-body { padding: 20px 22px; }
+    .order-items-list { margin-bottom: 16px; }
+    .order-item-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-light); }
+    .order-item-row:last-child { border-bottom: none; }
+    .order-item-img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--gray-light); }
+    .order-item-info { flex: 1; }
+    .order-item-name { font-size: 0.78rem; font-weight: 600; color: var(--text-dark); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .order-item-qty { font-size: 0.7rem; color: var(--gray-mid); }
+    .order-item-price { font-size: 0.82rem; font-weight: 700; color: var(--teal-deep); }
+
+    .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 0.83rem; color: var(--text-mid); }
+    .summary-row .value { font-weight: 600; color: var(--text-dark); }
+    .summary-row .value.green { color: var(--emerald); }
+    .summary-divider { height: 1px; background: var(--gray-light); margin: 10px 0; }
+    .summary-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 4px; }
+    .total-label { font-family: 'Raleway', sans-serif; font-size: 1rem; font-weight: 700; color: var(--teal-deep); }
+    .total-amount { font-family: 'Raleway', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--teal-deep); }
+
+    .pay-now-btn {
+      width: 100%; padding: 14px; background: linear-gradient(135deg, var(--teal-bright), var(--emerald));
+      color: white; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; font-family: 'Sora', sans-serif; letter-spacing: 0.5px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.2s, box-shadow 0.2s; margin-top: 16px;
+    }
+    .pay-now-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(56,189,248,0.4); }
+
+    .secure-note { text-align: center; font-size: 0.72rem; color: var(--gray-mid); margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .secure-note i { color: var(--emerald); }
+
+    /* LOADING OVERLAY */
+    .pay-loading {
+      display: none; position: fixed; inset: 0; background: rgba(13,31,30,0.85);
+      z-index: 9999; align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+    }
+    .pay-loading.show { display: flex; }
+    .pay-spinner { width: 56px; height: 56px; border: 4px solid rgba(56,189,248,0.3); border-top: 4px solid var(--teal-bright); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pay-loading-text { color: white; font-size: 0.95rem; font-weight: 600; font-family: 'Raleway', sans-serif; }
+
+    footer { background: var(--navy); color: rgba(255,255,255,0.5); padding: 20px 40px; text-align: center; font-size: 0.8rem; margin-top: 40px; }
+    footer span { color: var(--teal-bright); }
+
+    @media (max-width: 768px) {
+      .page-wrapper { grid-template-columns: 1fr; padding: 0 16px; }
+      .summary-card { position: static; }
+      .payment-tabs { flex-wrap: wrap; }
+      .pay-tab { min-width: 80px; }
+    }
+  
+    nav a.nav-active, .nav-links a.nav-active {
+      color: var(--accent) !important;
+      background: rgba(56,189,248,0.12) !important;
+      border-radius: 8px;
+      position: relative;
+    }
+    nav a.nav-active::after, .nav-links a.nav-active::after {
+      content: '';
+      position: absolute;
+      bottom: 4px; left: 50%;
+      transform: translateX(-50%);
+      width: 20px; height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    /* Sticky nav scroll shadow */
+    header, nav { transition: box-shadow 0.3s; }
+    /* Professional button hover states */
+    .btn-cart, .btn-apply, .nav-btn {
+      transition: transform 0.15s, box-shadow 0.15s, background 0.2s !important;
+    }
+    .btn-cart:hover:not(:disabled), .btn-apply:hover, .nav-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(3,105,161,0.3);
+    }
+    /* Page fade-in animation */
+    body { animation: pageFadeIn 0.25s ease; }
+    @keyframes pageFadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+    /* Professional scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--off-white); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--teal-bright); }
+    /* Chat FAB hidden by default - replaced with a professional icon */
+    .chat-fab {
+      width: 52px !important; height: 52px !important;
+      border-radius: 50% !important;
+      background: linear-gradient(135deg, var(--primary), var(--accent-mid)) !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
+      box-shadow: 0 4px 20px rgba(3,105,161,0.4) !important;
+      border: none !important; cursor: pointer !important;
+      position: fixed !important; bottom: 28px !important; right: 28px !important;
+      z-index: 999 !important;
+    }
+
+    </style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="pay-loading" id="pay-loading">
+  <div class="pay-spinner"></div>
+  <div class="pay-loading-text">Processing your payment securely...</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="home.html" class="nav-logo">
+    <div class="nav-logo-icon"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--accent)"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 19 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></div>
+    <span class="nav-logo-text">Shop<span>Hub</span></span>
+  </a>
+  <div class="secure-badge">
+    <i class="fas fa-lock"></i> Secure Checkout
+  </div>
+</nav>
+
+<!-- PROGRESS -->
+<div class="progress-bar">
+  <div class="progress-steps">
+    <div class="step done">
+      <div class="step-circle"><i class="fas fa-check" style="font-size:0.7rem"></i></div>
+      <span class="step-label">Cart</span>
+    </div>
+    <div class="step active">
+      <div class="step-circle">2</div>
+      <span class="step-label">Delivery</span>
+    </div>
+    <div class="step active">
+      <div class="step-circle"><i class="fas fa-credit-card" style="font-size:0.7rem"></i></div>
+      <span class="step-label">Payment</span>
+    </div>
+    <div class="step">
+      <div class="step-circle"><i class="fas fa-check" style="font-size:0.7rem"></i></div>
+      <span class="step-label">Confirm</span>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrapper">
+  <!-- LEFT COLUMN -->
+  <div>
+
+    <!-- DELIVERY ADDRESS -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-number">1</div>
+        <div class="section-title">Delivery Address</div>
+      </div>
+      <div class="section-body">
+        <!-- Saved Addresses -->
+        <div class="saved-addresses">
+          <div class="saved-addr-card selected" onclick="selectAddress(this)">
+            <input type="radio" class="addr-radio" name="address" checked>
+            <div class="addr-info">
+              <div class="addr-name">Rahul Sharma <span class="addr-type-tag">Home</span></div>
+              <div class="addr-text">42, MG Road, Koramangala, Bengaluru — 560095, Karnataka</div>
+              <div class="addr-phone"> +91 98765 43210</div>
+            </div>
+          </div>
+          <div class="saved-addr-card" onclick="selectAddress(this)">
+            <input type="radio" class="addr-radio" name="address">
+            <div class="addr-info">
+              <div class="addr-name">Rahul Sharma <span class="addr-type-tag">Work</span></div>
+              <div class="addr-text">Prestige Tech Park, Outer Ring Road, Bengaluru — 560087, Karnataka</div>
+              <div class="addr-phone"> +91 98765 43210</div>
+            </div>
+          </div>
+          <div class="add-new-addr" onclick="toggleNewAddress()">
+            <i class="fas fa-plus"></i> Add New Address
+          </div>
+        </div>
+
+        <!-- New Address Form (hidden by default) -->
+        <div id="new-address-form" style="display:none">
+          <div class="address-type-btns">
+            <button class="addr-type-btn active" onclick="setAddrType(this)"><i class="fas fa-home"></i> Home</button>
+            <button class="addr-type-btn" onclick="setAddrType(this)"><i class="fas fa-briefcase"></i> Work</button>
+            <button class="addr-type-btn" onclick="setAddrType(this)"><i class="fas fa-map-marker-alt"></i> Other</button>
+          </div>
+          <div class="address-grid">
+            <div class="form-group">
+              <label class="form-label">First Name</label>
+              <input type="text" class="form-input" placeholder="Rahul">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name</label>
+              <input type="text" class="form-input" placeholder="Sharma">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number</label>
+              <input type="tel" class="form-input" placeholder="+91 XXXXX XXXXX">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Pincode</label>
+              <input type="text" class="form-input" placeholder="560001" maxlength="6">
+            </div>
+            <div class="form-group full">
+              <label class="form-label">House / Flat / Building No.</label>
+              <input type="text" class="form-input" placeholder="Flat 4B, Green Towers">
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Street / Area / Locality</label>
+              <input type="text" class="form-input" placeholder="MG Road, Koramangala">
+            </div>
+            <div class="form-group">
+              <label class="form-label">City</label>
+              <input type="text" class="form-input" placeholder="Bengaluru">
+            </div>
+            <div class="form-group">
+              <label class="form-label">State</label>
+              <select class="form-select">
+                <option>Karnataka</option>
+                <option>Maharashtra</option>
+                <option>Delhi</option>
+                <option>Tamil Nadu</option>
+                <option>Telangana</option>
+                <option>Gujarat</option>
+                <option>Rajasthan</option>
+                <option>Uttar Pradesh</option>
+              </select>
+            </div>
+          </div>
+          <button style="margin-top:16px; padding:10px 24px; background:linear-gradient(135deg,var(--teal-bright),var(--emerald)); color:white; border:none; border-radius:8px; font-weight:600; font-size:0.85rem; cursor:pointer; font-family:'Sora',sans-serif;" onclick="saveAddress()">
+            <i class="fas fa-check"></i> Save Address & Continue
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAYMENT METHOD -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-number">2</div>
+        <div class="section-title">Payment Method</div>
+      </div>
+      <div class="section-body">
+
+        <!-- PAYMENT TABS -->
+        <div class="payment-tabs">
+          <button class="pay-tab active" onclick="switchPayTab('razorpay', this)">
+            <i class="fas fa-bolt"></i> Razorpay
+          </button>
+          <button class="pay-tab" onclick="switchPayTab('card', this)">
+            <i class="fas fa-credit-card"></i> Card
+          </button>
+          <button class="pay-tab" onclick="switchPayTab('upi', this)">
+            <i class="fas fa-mobile-screen"></i> UPI
+          </button>
+          <button class="pay-tab" onclick="switchPayTab('emi', this)">
+            <i class="fas fa-calendar-days"></i> EMI
+          </button>
+          <button class="pay-tab" onclick="switchPayTab('cod', this)">
+            <i class="fas fa-money-bill-wave"></i> COD
+          </button>
+        </div>
+
+        <!-- RAZORPAY PANEL -->
+        <div class="pay-panel active" id="panel-razorpay">
+          <div class="razorpay-info">
+            <div class="rzp-logo">razor<span>pay</span></div>
+            <div class="rzp-desc">
+              <strong>Pay securely with Razorpay</strong><br>
+              Supports UPI, Cards, Net Banking, Wallets & more. 100% secure & encrypted.
+            </div>
+          </div>
+          <div class="pay-methods-grid">
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">UPI / QR</div></div>
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">Credit Card</div></div>
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">Net Banking</div></div>
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">Wallets</div></div>
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">PhonePe</div></div>
+            <div class="pay-method-chip"><div class="pm-icon"></div><div class="pm-label">Amazon Pay</div></div>
+          </div>
+          <div style="margin-top:14px; padding:12px 14px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.15); border-radius:8px; font-size:0.78rem; color:var(--text-mid);">
+            <i class="fas fa-shield-halved" style="color:var(--emerald); margin-right:6px"></i>
+            Your payment is encrypted with 256-bit SSL. We never store your card details.
+          </div>
+        </div>
+
+        <!-- CARD PANEL -->
+        <div class="pay-panel" id="panel-card">
+          <div class="saved-cards">
+            <div style="font-size:0.78rem; font-weight:700; color:var(--gray-mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Saved Cards</div>
+            <div class="saved-card-row selected">
+              <input type="radio" name="card" checked style="accent-color:var(--teal-bright)">
+              <div class="card-chip"></div>
+              <div class="card-details">
+                <div class="card-num">•••• •••• •••• 4242</div>
+                <div class="card-holder">Rahul Sharma</div>
+              </div>
+              <div>
+                <span class="card-brand visa">VISA</span>
+                <div class="card-expiry-badge" style="font-size:0.7rem;color:var(--gray-mid);text-align:right;margin-top:2px">12/27</div>
+              </div>
+            </div>
+            <div class="saved-card-row">
+              <input type="radio" name="card" style="accent-color:var(--teal-bright)">
+              <div class="card-chip" style="background:linear-gradient(135deg,#1a1f71,#4f52c4)"></div>
+              <div class="card-details">
+                <div class="card-num">•••• •••• •••• 8888</div>
+                <div class="card-holder">Rahul Sharma</div>
+              </div>
+              <div>
+                <span class="card-brand mc">MC</span>
+                <div class="card-expiry-badge" style="font-size:0.7rem;color:var(--gray-mid);text-align:right;margin-top:2px">08/26</div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:0.78rem; font-weight:700; color:var(--gray-mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:12px;">Or Add New Card</div>
+          <div class="card-form">
+            <div class="form-group">
+              <label class="form-label">Card Number</label>
+              <div class="card-number-wrapper">
+                <input type="text" class="form-input" placeholder="1234 5678 9012 3456" maxlength="19" id="card-num-input" oninput="formatCardNumber(this)">
+                <div class="card-icons">
+                  <span class="card-brand visa">VISA</span>
+                  <span class="card-brand mc">MC</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Cardholder Name</label>
+              <input type="text" class="form-input" placeholder="Name as on card">
+            </div>
+            <div class="card-row">
+              <div class="form-group">
+                <label class="form-label">Expiry (MM/YY)</label>
+                <input type="text" class="form-input" placeholder="MM/YY" maxlength="5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">CVV</label>
+                <input type="password" class="form-input" placeholder="•••" maxlength="3">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UPI PANEL -->
+        <div class="pay-panel" id="panel-upi">
+          <div class="upi-input-row">
+            <input type="text" class="upi-input" placeholder="Enter UPI ID (e.g. rahul@upi)">
+            <button class="verify-upi-btn" onclick="verifyUPI()">Verify</button>
+          </div>
+          <div style="font-size:0.78rem; font-weight:700; color:var(--gray-mid); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Or Pay with App</div>
+          <div class="upi-apps">
+            <div class="upi-app" onclick="selectUPIApp('Google Pay')">
+              <div class="app-icon"></div>
+              <div class="app-name">Google Pay</div>
+            </div>
+            <div class="upi-app" onclick="selectUPIApp('PhonePe')">
+              <div class="app-icon"></div>
+              <div class="app-name">PhonePe</div>
+            </div>
+            <div class="upi-app" onclick="selectUPIApp('Paytm')">
+              <div class="app-icon"></div>
+              <div class="app-name">Paytm</div>
+            </div>
+            <div class="upi-app" onclick="selectUPIApp('BHIM')">
+              <div class="app-icon">🇮🇳</div>
+              <div class="app-name">BHIM UPI</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EMI PANEL -->
+        <div class="pay-panel" id="panel-emi">
+          <div style="font-size:0.82rem; color:var(--text-mid); margin-bottom:14px;">
+            Convert your order into easy monthly installments. No cost EMI available on select banks.
+          </div>
+          <table class="emi-table">
+            <thead>
+              <tr>
+                <th>Bank / Card</th>
+                <th>Tenure</th>
+                <th>Monthly EMI</th>
+                <th>Interest</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="emi-tbody">
+              <!-- filled by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- COD PANEL -->
+        <div class="pay-panel" id="panel-cod">
+          <div class="cod-info">
+            <div class="cod-icon"></div>
+            <div class="cod-title">Cash on Delivery</div>
+            <div class="cod-desc">Pay in cash when your order is delivered to your doorstep. No advance payment required.</div>
+            <div class="cod-note">
+              <i class="fas fa-triangle-exclamation"></i>
+              COD charges of ₹40 may apply. Keep exact change ready.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end left col -->
+
+  <!-- ORDER SUMMARY -->
+  <div class="summary-card">
+    <div class="summary-header">
+      <div class="summary-title">Order Summary</div>
+    </div>
+    <div class="summary-body">
+      <div class="order-items-list" id="checkout-items">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-row">
+        <span>Subtotal</span>
+        <span class="value" id="cs-subtotal">₹0</span>
+      </div>
+      <div class="summary-row">
+        <span>Discount</span>
+        <span class="value green" id="cs-discount">-₹0</span>
+      </div>
+      <div class="summary-row">
+        <span>Delivery</span>
+        <span class="value green">FREE</span>
+      </div>
+      <div class="summary-row">
+        <span>Tax (18% GST)</span>
+        <span class="value" id="cs-tax">₹0</span>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-total">
+        <span class="total-label">Total</span>
+        <span class="total-amount" id="cs-total">₹0</span>
+      </div>
+
+      <button class="pay-now-btn" onclick="initiatePayment()">
+        <i class="fas fa-lock"></i>
+        <span id="pay-btn-text">Pay Now</span>
+        <i class="fas fa-arrow-right"></i>
+      </button>
+      <div class="secure-note">
+        <i class="fas fa-shield-halved"></i> Secured by Razorpay & 256-bit SSL
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>© 2026 <span>ShopHub</span> — Secure Payments by Razorpay</p>
+</footer>
+
+<script>
+  // Load cart from localStorage — only items user added via "Add to Cart"
+  function loadCartForCheckout() {
+    try {
+      // Try shopHub_cart first (set by cart.html), then fallback to raw cart
+      const shopCart = localStorage.getItem('shopHub_cart');
+      if (shopCart) return JSON.parse(shopCart);
+
+      const raw = JSON.parse(localStorage.getItem('cart') || '[]');
+      return raw.map((item, idx) => ({
+        id: item.id || idx + 1,
+        brand: item.brand || item.category || 'ShopHub',
+        name: item.name || 'Product',
+        img: item.img || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100&q=80',
+        price: item.price || 0,
+        originalPrice: item.oldPrice || item.originalPrice || Math.round((item.price||0)*1.2),
+        qty: item.quantity || item.qty || 1
+      }));
+    } catch(e) { return []; }
+  }
+
+  const cartItems = loadCartForCheckout();
+
+  let activePayMethod = 'razorpay';
+
+  function renderCheckoutItems() {
+    const container = document.getElementById('checkout-items');
+    container.innerHTML = cartItems.map(item => `
+      <div class="order-item-row">
+        <img class="order-item-img" src="${item.img}" alt="">
+        <div class="order-item-info">
+          <div class="order-item-name">${item.name}</div>
+          <div class="order-item-qty">Qty: ${item.qty}</div>
+        </div>
+        <div class="order-item-price">₹${(item.price * item.qty).toLocaleString('en-IN')}</div>
+      </div>
+    `).join('');
+
+    const subtotal = cartItems.reduce((s,i) => s + i.originalPrice * i.qty, 0);
+    const discount = cartItems.reduce((s,i) => s + (i.originalPrice - i.price) * i.qty, 0);
+    const tax = Math.round((subtotal - discount) * 0.18);
+    const total = subtotal - discount + tax;
+
+    document.getElementById('cs-subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+    document.getElementById('cs-discount').textContent = '-₹' + discount.toLocaleString('en-IN');
+    document.getElementById('cs-tax').textContent = '₹' + tax.toLocaleString('en-IN');
+    document.getElementById('cs-total').textContent = '₹' + total.toLocaleString('en-IN');
+    document.getElementById('pay-btn-text').textContent = `Pay ₹${total.toLocaleString('en-IN')}`;
+
+    // Save total for confirmation page
+    localStorage.setItem('shopHub_orderTotal', total);
+    localStorage.setItem('shopHub_orderItems', JSON.stringify(cartItems));
+  }
+
+  function renderEMI() {
+    const subtotal = cartItems.reduce((s,i) => s + i.price * i.qty, 0);
+    const emis = [
+      { bank: 'HDFC Bank', tenure: '3 months', interest: '0%', monthly: Math.round(subtotal/3), type: 'No Cost' },
+      { bank: 'ICICI Bank', tenure: '6 months', interest: '13%', monthly: Math.round(subtotal * 1.13 / 6), type: '' },
+      { bank: 'SBI Card', tenure: '9 months', interest: '14%', monthly: Math.round(subtotal * 1.14 / 9), type: '' },
+      { bank: 'Axis Bank', tenure: '12 months', interest: '15%', monthly: Math.round(subtotal * 1.15 / 12), type: '' },
+      { bank: 'Kotak', tenure: '3 months', interest: '0%', monthly: Math.round(subtotal/3), type: 'No Cost' },
+    ];
+    document.getElementById('emi-tbody').innerHTML = emis.map(e => `
+      <tr>
+        <td><strong style="font-size:0.82rem">${e.bank}</strong>${e.type ? ` <span style="background:rgba(56,189,248,0.1);color:var(--emerald);font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:10px;">${e.type}</span>` : ''}</td>
+        <td style="font-size:0.82rem">${e.tenure}</td>
+        <td style="font-weight:700;font-size:0.85rem;color:var(--teal-deep)">₹${e.monthly.toLocaleString('en-IN')}</td>
+        <td style="font-size:0.78rem;color:${e.interest==='0%'?'var(--emerald)':'var(--text-mid)'}">${e.interest}</td>
+        <td><button class="emi-select-btn" onclick="selectEMI('${e.bank}', '${e.tenure}', ${e.monthly})">Select</button></td>
+      </tr>
+    `).join('');
+  }
+
+  // PAY TABS
+  function switchPayTab(tab, el) {
+    document.querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pay-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+    activePayMethod = tab;
+  }
+
+  // ADDRESS
+  function selectAddress(card) {
+    document.querySelectorAll('.saved-addr-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    card.querySelector('.addr-radio').checked = true;
+  }
+
+  let newAddrOpen = false;
+  function toggleNewAddress() {
+    newAddrOpen = !newAddrOpen;
+    document.getElementById('new-address-form').style.display = newAddrOpen ? 'block' : 'none';
+  }
+
+  function setAddrType(btn) {
+    document.querySelectorAll('.addr-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function saveAddress() {
+    document.getElementById('new-address-form').style.display = 'none';
+    newAddrOpen = false;
+    showToast && showToast('Address saved!') || console.log('saved');
+  }
+
+  // UPI
+  function verifyUPI() {
+    const input = document.querySelector('.upi-input');
+    if (!input.value.includes('@')) { input.style.borderColor = 'var(--danger)'; return; }
+    input.style.borderColor = 'var(--emerald)';
+    el && (el.style.borderColor='var(--accent)');
+  }
+
+  function selectUPIApp(name) {
+    console.log('UPI:', name);
+  }
+
+  // EMI
+  function selectEMI(bank, tenure, emi) {
+    document.getElementById('pay-btn-text').textContent = `Pay ₹${emi.toLocaleString('en-IN')}/mo via ${bank}`;
+  }
+
+  // CARD FORMAT
+  function formatCardNumber(input) {
+    let v = input.value.replace(/\D/g,'').substring(0,16);
+    input.value = v.replace(/(.{4})/g,'$1 ').trim();
+  }
+
+  // PAYMENT
+  function initiatePayment() {
+    const total = parseInt(localStorage.getItem('shopHub_orderTotal')) ||
+      cartItems.reduce((s,i) => s + i.price * i.qty, 0);
+
+    if (activePayMethod === 'cod') {
+      processCOD();
+      return;
+    }
+
+    if (activePayMethod === 'razorpay' || activePayMethod === 'upi') {
+      openRazorpay(total);
+      return;
+    }
+
+    if (activePayMethod === 'card') {
+      openRazorpay(total);
+      return;
+    }
+
+    openRazorpay(total);
+  }
+
+  function openRazorpay(amount) {
+    const options = {
+      key: 'rzp_test_YOUR_KEY_HERE', // ← Replace with your Razorpay Test Key
+      amount: amount * 100, // amount in paise
+      currency: 'INR',
+      name: 'ShopHub',
+      description: `Order of ${cartItems.length} item(s)`,
+      image: 'https://via.placeholder.com/80x80/134e4a/ffffff?text=SH',
+      handler: function(response) {
+        // Payment success
+        localStorage.setItem('shopHub_paymentId', response.razorpay_payment_id);
+        localStorage.setItem('shopHub_orderId', 'ORD' + Date.now());
+        localStorage.setItem('shopHub_payMethod', activePayMethod.toUpperCase());
+        localStorage.removeItem('shopHub_cart');
+        window.location.href = 'orderconfirmation.html';
+      },
+      prefill: {
+        name: 'Rahul Sharma',
+        email: 'rahul@example.com',
+        contact: '9876543210'
+      },
+      notes: { address: '42 MG Road, Bengaluru' },
+      theme: { color: '#38bdf8' },
+      modal: {
+        ondismiss: function() {
+          document.getElementById('pay-loading').classList.remove('show');
+        }
+      }
+    };
+
+    // Show loading briefly then open Razorpay
+    document.getElementById('pay-loading').classList.add('show');
+    setTimeout(() => {
+      document.getElementById('pay-loading').classList.remove('show');
+      try {
+        const rzp = new Razorpay(options);
+        rzp.open();
+      } catch(e) {
+        // Razorpay key not set — simulate success for demo
+        simulatePaymentSuccess();
+      }
+    }, 1200);
+  }
+
+  function processCOD() {
+    document.getElementById('pay-loading').classList.add('show');
+    setTimeout(() => {
+      document.getElementById('pay-loading').classList.remove('show');
+      localStorage.setItem('shopHub_paymentId', 'COD_' + Date.now());
+      localStorage.setItem('shopHub_orderId', 'ORD' + Date.now());
+      localStorage.setItem('shopHub_payMethod', 'Cash on Delivery');
+      localStorage.removeItem('shopHub_cart');
+      window.location.href = 'orderconfirmation.html';
+    }, 1500);
+  }
+
+  function simulatePaymentSuccess() {
+    document.getElementById('pay-loading').classList.add('show');
+    setTimeout(() => {
+      localStorage.setItem('shopHub_paymentId', 'pay_demo_' + Date.now());
+      localStorage.setItem('shopHub_orderId', 'ORD' + Date.now());
+      localStorage.setItem('shopHub_payMethod', activePayMethod.toUpperCase());
+      localStorage.removeItem('shopHub_cart');
+      window.location.href = 'orderconfirmation.html';
+    }, 2000);
+  }
+
+  // INIT
+  renderCheckoutItems();
+  renderEMI();
+</script>
+<script>
+  // Mark active nav item
+  (function() {
+    const currentFile = 'checkout.html';
+    document.querySelectorAll('nav a, .nav-links a').forEach(a => {
+      if (a.href && a.href.endsWith(currentFile)) {
+        a.classList.add('nav-active');
+      }
+    });
+    // Update cart count from localStorage
+    const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+    const count = cart.reduce((s,i) => s + (i.quantity||i.qty||1), 0);
+    ['cartCount','nav-count','cart-count'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = count;
+    });
+  })();
+</script>
+</body>
+</html> 
